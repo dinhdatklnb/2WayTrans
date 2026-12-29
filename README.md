@@ -67,7 +67,7 @@ Sửa code xong: bấm nút ↻ ở thẻ extension trong `chrome://extensions`,
     nên bản này không làm kiểu đó.
   - Khuyên: tạo key riêng cho extension, đặt hạn mức chi tiêu ở hãng; lộ thì thu hồi.
 - **Tải danh sách model** (1.3.2): nút cạnh ô Model gửi `ai-models` tới service worker → gọi API danh sách của hãng bằng key
-- **Icon lấp khung** (1.3.3): `ext/icons/*.png` tạo từ `design/icon-512-fill.png` — hình bong bóng gốc kéo lấp 100 % khung vuông để icon trên thanh công cụ to hết cỡ; so sánh các phương án ở `design/icon-fill-compare.png`.
+- **Icon lấp khung** (1.3.4): `ext/icons/*.png` tạo từ `design/icon-512-fill.png` — hình bong bóng gốc kéo lấp 100 % chiều ngang và 80 % chiều cao khung vuông (100 % thì chữ quá dài); so sánh các phương án ở `design/icon-fill-compare.png`.
   vừa dán (hoặc key đã lưu nếu ô trống) → đổ vào `<datalist>`: bấm ô Model để chọn, gõ để lọc, vẫn gõ tay được.
   Anthropic `GET /v1/models` · OpenAI `GET /v1/models` (lọc gpt-/chatgpt-/o*, bỏ audio/image/embedding…, mới nhất trước)
   · Gemini `GET /v1beta/openai/models` (bỏ `models/`, lọc) · OpenRouter `GET /api/v1/models` (không cần key, bỏ `:batch`
