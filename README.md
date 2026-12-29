@@ -6,13 +6,68 @@ Dịch qua lại **Tiếng Việt ⇄ Tiếng Anh** (đổi được cặp khác
 Dịch **trên máy** bằng Translator API + LanguageDetector có sẵn trong Chrome 138+:
 không cần key, không gửi chữ lên server nào, tải gói xong thì dịch được cả khi không có mạng.
 
-## Cài (dùng riêng, không qua Store)
+## Cài đặt (dùng riêng, không qua Chrome Web Store)
 
-1. Mở `chrome://extensions` → bật **Developer mode** (góc phải trên).
-2. **Load unpacked** → chọn thư mục `ext/`.
-3. Bấm biểu tượng **A/Đ** trên thanh công cụ → **Tải gói dịch** (chỉ lần đầu).
+**Yêu cầu**
 
-Sửa code xong: bấm nút ↻ ở thẻ extension trong `chrome://extensions`, rồi tải lại trang đang mở.
+- Chrome **138 trở lên** trên máy tính (Windows / macOS / Linux). Dịch nhanh dùng Translator API
+  có sẵn trong Chrome, nên Chrome cũ hơn hoặc trình duyệt khác (Edge, Brave, Arc…) có thể không có
+  "Dịch nhanh" nhưng vẫn dùng được "Dịch AI".
+- Lần đầu Chrome tải gói ngôn ngữ (vài chục MB) nên cần mạng; sau đó dịch nhanh chạy offline.
+
+**Bước 1 — Lấy mã nguồn** (chọn một)
+
+- Trang GitHub của repo → nút **Code** → **Download ZIP** → giải nén, hoặc
+- `git clone https://github.com/dinhdatklnb/2WayTrans.git`
+
+**Bước 2 — Nạp vào Chrome**
+
+1. Gõ `chrome://extensions` vào thanh địa chỉ.
+2. Bật **Developer mode** (công tắc góc phải trên).
+3. Bấm **Load unpacked** → chọn thư mục **`ext/`** bên trong thư mục vừa tải
+   (chọn thư mục gốc sẽ báo *"Manifest file is missing or unreadable"*).
+4. Bấm biểu tượng ghim 🧩 trên thanh công cụ → ghim **2WayTrans** cho dễ bấm.
+
+**Bước 3 — Lần đầu dùng**
+
+1. Bấm biểu tượng 2WayTrans → nếu thấy **Tải gói dịch** thì bấm, chờ chấm xanh "Gói dịch sẵn sàng".
+2. Các tab đã mở **trước khi cài** phải tải lại (F5) thì bôi đen mới hiện nút Dịch.
+3. Bấm **?** trong cửa sổ extension để xem phím tắt và cách dùng.
+
+**Bước 4 (tuỳ chọn) — Bật Dịch AI**
+
+1. Bấm **✦ Dịch AI** lần đầu → chọn nhà cung cấp (Anthropic, OpenAI, Gemini, OpenRouter, DeepL),
+   dán API key của bạn, bấm **↻ Danh sách** để chọn model, **Lưu & dịch**.
+2. Key chỉ nằm trong service worker của extension trên máy bạn, không đồng bộ lên tài khoản Google,
+   không gửi đi đâu ngoài API của hãng đã chọn. Có thể tick **Khoá key bằng mật khẩu** nếu máy dùng chung.
+3. Đổi/xoá key: ⚙ trong cửa sổ extension → mục AI.
+
+**Cập nhật**
+
+Tải bản mới đè lên thư mục cũ (hoặc `git pull`), rồi bấm ↻ ở thẻ 2WayTrans trong `chrome://extensions`
+và tải lại trang đang mở. Không cần nhập lại key.
+
+**Lỗi thường gặp**
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| "Manifest file is missing or unreadable" | Chọn đúng thư mục `ext/`, không phải thư mục gốc |
+| Bôi đen không thấy nút Dịch | Tải lại tab (F5); trang `chrome://`, Web Store, PDF không hỗ trợ |
+| Không có nút "Tải gói dịch" / báo không hỗ trợ | Chrome dưới 138 hoặc trình duyệt không có Translator API → dùng Dịch AI |
+| Dịch AI báo key sai / hết hạn mức | Kiểm tra key và số dư ở trang của hãng; DeepL Free trả lỗi 456 khi hết 500k ký tự/tháng |
+| Dịch xong mà ô nhập không đổi | Trình soạn thảo chặn thay tự động → bản dịch đã chép sẵn, bấm Ctrl+V |
+
+<details>
+<summary><b>Install (English)</b></summary>
+
+1. Requires Chrome 138+ on desktop. Download ZIP from GitHub (Code → Download ZIP) or `git clone`.
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, choose the **`ext/`** folder.
+3. Click the toolbar icon → **Tải gói dịch** (download language pack) once. Reload tabs opened before install.
+4. Optional AI mode: click **✦ Dịch AI**, pick a provider, paste your own API key, **↻ Danh sách** to list models, save.
+   The key stays in the extension's service worker on your machine; optional password lock.
+5. UI language is Vietnamese; the default pair is Vietnamese ⇄ English and can be changed in ⚙.
+
+</details>
 
 ## Dùng
 
