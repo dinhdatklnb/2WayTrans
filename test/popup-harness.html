@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Harness popup</title>
+<!-- Nạp ext/popup.html với chrome.storage + Translator GIẢ để kiểm giao diện popup. -->
+<script>
+  const store = { mine: 'vi', other: 'en', bubble: true };
+  window.chrome = {
+    storage: { sync: { get: async (d) => ({ ...d, ...store }), set: async (p) => Object.assign(store, p) } },
+  };
+
+  // Giả lập service worker Dịch AI: có "cài" rồi thì trả "[AI xx] …"; có khoá thì phải mở bằng mật khẩu đã đặt.
+  const aiState = { cfg: null, unlocked: false };
+  window.chrome.runtime = {
+    getURL: (p) => location.origin + '/' + p,
+    sendMessage(msg, cb) {
+      const reply = (() => {
+        switch (msg.type) {
+          case 'ai-status': return { ok: true, configured: !!aiState.cfg, locked: !!aiState.cfg?.pass && !aiState.unlocked, protected: !!aiState.cfg?.pass, provider: aiState.cfg?.provider || null, model: aiState.cfg?.model || null };
+          case 'ai-save': aiState.cfg = { provider: msg.provider, model: msg.model, pass: msg.pass || '' }; aiState.unlocked = true; return { ok: true };
+          case 'ai-unlock': if (msg.pass === aiState.cfg?.pass) { aiState.unlocked = true; return { ok: true }; } return { ok: false, wrongPass: true };
+          case 'ai-lock': aiState.unlocked = false; return { ok: true };
+          case 'ai-models': return msg.provider === 'openrouter' || msg.key ? { ok: true, models: [{ id: 'demo/model-a', label: 'Demo model A' }, { id: 'demo/model-b', label: 'Demo model B' }] } : { ok: false, error: 'Dán API key trước rồi mới tải được danh sách.' };
+          case 'ai-clear': aiState.cfg = null; return { ok: true };
+          case 'ai-translate':
+            if (!aiState.cfg) return { ok: false, needSetup: true };
+            if (aiState.cfg.pass && !aiState.unlocked) return { ok: false, needUnlock: true };
+            return { ok: true, text: `[AI ${msg.to}] ${msg.text}`, provider: aiState.cfg.provider, model: aiState.cfg.model };
+          case 'open-popup': window.__popupOpened = (window.__popupOpened || 0) + 1; return { ok: true };
+        }
+        return { ok: false, error: 'unknown' };
+      })();
+      setTimeout(() => cb && cb(reply), 30);
+    },
+  };
+  const VI = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+  const avail = new URLSearchParams(location.search).get('avail') || 'available';
+  window.Translator = {
+    availability: async () => avail,
+    create: async ({ targetLanguage }) => ({ translate: async (t) => `[${targetLanguage}] ${t.replace(/\s*\n\s*/g, ' ')}` }),
+  };
+  window.LanguageDetector = {
+    create: async () => ({ detect: async (t) => [{ detectedLanguage: VI.test(t) ? 'vi' : 'en', confidence: 0.9 }] }),
+  };
+</script>
+<link rel="stylesheet" href="../ext/popup.css">
+</head>
+<body style="outline:1px dashed #888">
+<script>
+  (async () => {
+    const d = new DOMParser().parseFromString(await (await fetch(`../ext/popup.html?t=${Date.now()}`)).text(), 'text/html');
+    for (const n of [...d.body.children]) if (n.tagName !== 'SCRIPT') document.body.append(document.importNode(n, true));
+    // ?demo=setup → mở sẵn bảng nhập key (để chụp ảnh); ?demo=ai → giả lập đã có key và dịch AI.
+    const demo = new URLSearchParams(location.search).get('demo');
+    for (const s of d.querySelectorAll('script')) {
+      await new Promise((ok) => {
+        const el = document.createElement('script');
+        el.src = `../ext/${s.getAttribute('src')}?t=${Date.now()}`;
+        el.onload = ok;
+        document.body.append(el);
+      });
+    }
+    if (demo) {
+      await new Promise((r) => setTimeout(r, 300));
+      document.getElementById('src').value = 'Hẹn gặp lại ngày mai nhé!';
+      if (demo === 'ai') chrome.runtime.sendMessage({ type: 'ai-save', provider: 'anthropic', model: 'claude-sonnet-5-5', key: 'demo' }, () => {});
+      await new Promise((r) => setTimeout(r, 100));
+      document.getElementById('aiBtn').click();
+      if (demo === 'models') { await new Promise((r) => setTimeout(r, 300)); document.getElementById('aiKey').value = 'sk-demo'; document.getElementById('aiLoadModels').click(); }
+    }
+  })();
+</script>
+</body>
+</html>

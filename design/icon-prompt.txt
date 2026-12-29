@@ -1,0 +1,5 @@
+Use the image_generation tool. Create an app icon for a Chrome extension named "Dịch 2 Chiều" (two-way translator, Vietnamese ⇄ English, runs on-device).
+
+Design: two overlapping rounded speech bubbles — the left one teal/cyan (#1FB8C9) containing the white letter "A", the right one deep navy (#1E2A3A) containing the white Vietnamese letter "Đ" — with a small pair of curved arrows (⇄) between them suggesting two directions. Flat vector style, soft rounded shapes, slight inner shadow, no text other than the two letters, no border, no background.
+
+Output: a single PNG, exactly 512×512, TRANSPARENT background (check all four corners are fully transparent), content centred with ~6% padding, saved as ./icon-512.png in the current directory. Do not create any other files.

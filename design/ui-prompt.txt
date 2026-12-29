@@ -1,0 +1,12 @@
+Use the image_generation tool. Draw a UI mockup (design reference, not code) for a Chrome extension popup named "Dịch 2 Chiều" (Vietnamese ⇄ English two-way translator). Popup width 380 px, height ~520 px, dark theme (background #0F1419, surface #161D26, accent teal #1FB8C9, text #E6EDF3, muted #8B98A5), modern, rounded 12 px corners, clean spacing.
+
+Layout top to bottom:
+1. Header row: small app icon (two speech bubbles A/Đ) + title "Dịch 2 Chiều", on the right a circular "?" help button and a gear icon.
+2. A direction pill selector: "Tự nhận chiều" with two chips "VI → EN" and "EN → VI" and a swap ⇅ icon button.
+3. Source text area (placeholder "Gõ hoặc dán chữ cần dịch…") with a mic-less, simple look.
+4. Result card with the translated text and a small "Chép" (copy) button bottom-right.
+5. A thin status line: green dot + "Gói dịch sẵn sàng · dịch trên máy".
+6. Collapsed "Cài đặt" section.
+Vietnamese labels. Make it look like a real polished product screenshot.
+
+Output: a single PNG 760×1040 (2× of 380×520), saved as ./popup-mockup.png in the current directory. Do not create other files.

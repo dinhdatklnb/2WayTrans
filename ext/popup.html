@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>2WayTrans</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img src="icons/48.png" alt="" width="26" height="26">
+    <h1>2WayTrans</h1>
+    <button id="help" class="icon" title="Hướng dẫn sử dụng" aria-label="Hướng dẫn sử dụng">?</button>
+    <button id="gear" class="icon" title="Cài đặt" aria-label="Cài đặt" aria-expanded="false">⚙</button>
+  </header>
+
+  <div class="dirbar">
+    <div class="chips" id="chips" role="radiogroup" aria-label="Chiều dịch"></div>
+    <select id="dir" class="sr-only" aria-hidden="true" tabindex="-1"></select>
+    <button id="swap" class="icon" title="Đưa bản dịch lên ô trên để dịch ngược lại" aria-label="Dịch ngược lại">⇅</button>
+  </div>
+
+  <textarea id="src" rows="5" placeholder="Gõ hoặc dán chữ cần dịch…" autofocus></textarea>
+
+  <div class="actions">
+    <button id="quick" class="act" title="Dịch bằng bộ dịch của Chrome — trên máy, không gửi chữ đi đâu">⚡ Dịch nhanh</button>
+    <button id="aiBtn" class="act ai" title="Dịch bằng AI qua API key của bạn — chất lượng cao hơn, chữ được gửi tới nhà cung cấp">✦ Dịch AI</button>
+  </div>
+
+  <section id="aiSetup" class="panel" hidden>
+    <div class="panel-head"><b id="aiSetupTitle">Dịch AI — lần đầu cần API key</b><button id="aiCancel" class="icon" aria-label="Đóng">✕</button></div>
+    <div id="aiProviders" class="providers"></div>
+    <label class="field">Model <input id="aiModel" type="text" spellcheck="false" list="aiModelList" autocomplete="off">
+      <button id="aiLoadModels" class="small" type="button" title="Lấy danh sách model từ hãng bằng key vừa dán (hoặc key đã lưu)">↻ Danh sách</button></label>
+    <datalist id="aiModelList"></datalist>
+    <div id="aiModelsNote" class="muted hint" hidden></div>
+    <label class="field">API key <input id="aiKey" type="password" autocomplete="off" spellcheck="false"></label>
+    <label class="check"><input type="checkbox" id="aiLock"> Khoá key bằng mật khẩu <span class="muted">(không tick: không bao giờ hỏi; tick: mỗi lần mở Chrome hỏi một lần)</span></label>
+    <label class="field" id="aiPassRow" hidden>Mật khẩu <input id="aiPass" type="password" autocomplete="new-password"></label>
+    <p class="muted hint" id="aiNote">Key chỉ lưu trên máy này (không đồng bộ lên Google) và chỉ service worker của extension dùng tới — trang web không thấy.
+      Nên tạo key riêng cho extension và đặt hạn mức chi tiêu ở trang quản lý của hãng.</p>
+    <div class="row-end"><span id="aiErr" class="err"></span><button id="aiSave" class="primary">Lưu &amp; dịch</button></div>
+  </section>
+
+  <section id="aiUnlock" class="panel" hidden>
+    <div class="panel-head"><b>Mở khoá Dịch AI</b><button id="unlockCancel" class="icon" aria-label="Đóng">✕</button></div>
+    <label class="field">Mật khẩu <input id="unlockPass" type="password" autocomplete="current-password"></label>
+    <div class="row-end"><span id="unlockErr" class="err"></span><button id="unlockBtn" class="primary">Mở khoá &amp; dịch</button></div>
+  </section>
+
+  <div class="out">
+    <div id="dst" class="muted">Bản dịch sẽ hiện ở đây.</div>
+    <div id="via" class="via muted"></div>
+    <button id="copy" hidden>Chép</button>
+  </div>
+
+  <section class="pack">
+    <span id="packDot" class="dot"></span>
+    <div id="packStatus" class="muted">Đang kiểm tra gói dịch…</div>
+    <button id="download" class="primary" hidden>Tải gói dịch</button>
+  </section>
+
+  <details id="settings">
+    <summary>Cài đặt</summary>
+    <label>Ngôn ngữ của bạn <select id="mine"></select></label>
+    <label>Ngôn ngữ kia <select id="other"></select></label>
+    <label class="check"><input type="checkbox" id="bubble"> Hiện nút "Dịch" khi bôi đen chữ</label>
+    <div class="airow">
+      <span id="aiInfo" class="muted">Dịch AI: chưa cài</span>
+      <button id="aiChange" class="small">Đổi key</button>
+      <button id="aiLockNow" class="small" hidden>Khoá ngay</button>
+      <button id="aiRemove" class="small" hidden>Xoá key</button>
+    </div>
+  </details>
+
+  <dialog id="helpDlg">
+    <div class="dlg-head">
+      <h2>Hướng dẫn sử dụng</h2>
+      <button id="helpClose" class="icon" aria-label="Đóng">✕</button>
+    </div>
+
+    <h3>Trên trang web</h3>
+    <ol>
+      <li><b>Bôi đen</b> chữ → bấm nút <span class="pill">Dịch</span> hiện cạnh con trỏ → thẻ bản dịch xuất hiện.</li>
+      <li>Trên thẻ: <b>⇄</b> dịch ngược chiều · <b>Chép</b> · <b>Thay vào ô</b> (khi chữ nằm trong ô nhập, ô chat).</li>
+      <li>Nhấn <kbd>Esc</kbd> hoặc bấm ra ngoài để đóng thẻ.</li>
+    </ol>
+
+    <h3>Phím tắt</h3>
+    <table>
+      <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd></td><td>Trong ô nhập: dịch đoạn bôi đen và <b>thay luôn</b>. Không bôi đen thì dịch cả ô.</td></tr>
+      <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd></td><td>Ngoài ô nhập: dịch đoạn đang bôi đen, hiện thẻ.</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Hoàn tác sau khi đã thay chữ trong ô.</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Đóng thẻ dịch.</td></tr>
+    </table>
+
+    <h3>Cửa sổ này</h3>
+    <ul>
+      <li>Gõ hoặc dán chữ → tự dịch sau một nhịp. Chọn chiều ở các nút phía trên, hoặc để <b>Tự nhận</b>.</li>
+      <li><b>⇅</b> đưa bản dịch lên ô trên để dịch ngược lại (kiểm tra nghĩa có bị lệch không).</li>
+      <li><b>⚙</b> đổi cặp ngôn ngữ, bật/tắt nút "Dịch" khi bôi đen, đổi/xoá key Dịch AI.</li>
+    </ul>
+
+    <h3>Dịch nhanh và Dịch AI</h3>
+    <ul>
+      <li><b>⚡ Dịch nhanh</b>: bộ dịch có sẵn của Chrome, chạy trên máy, miễn phí, không gửi chữ đi đâu. Dùng mặc định khi gõ.</li>
+      <li><b>✦ Dịch AI</b>: dịch bằng Claude / OpenAI / Gemini / OpenRouter / DeepL qua API key của bạn — tự nhiên hơn, giữ ngữ cảnh.
+          Chữ được gửi tới nhà cung cấp đó. Lần đầu bấm sẽ hỏi key; trên thẻ dịch ngoài trang có nút <b>AI</b> để dịch lại bằng AI.</li>
+      <li>Mặc định key lưu trên máy, dùng xuyên suốt, không hỏi gì — nên tạo key riêng và đặt hạn mức chi tiêu ở hãng.
+          Tuỳ chọn "Khoá key bằng mật khẩu" dành cho ai muốn trên đĩa chỉ có bản mã; đổi lại mỗi lần mở Chrome hỏi mật khẩu một lần.</li>
+    </ul>
+
+    <h3>Chiều dịch tự nhận</h3>
+    <p>Chữ là <b>ngôn ngữ của bạn</b> (mặc định Tiếng Việt) → dịch sang <b>ngôn ngữ kia</b> (mặc định Tiếng Anh).
+       Chữ ngôn ngữ nào khác → dịch về ngôn ngữ của bạn. Câu rất ngắn có thể nhận sai → bấm ⇄.</p>
+
+    <h3>Lưu ý</h3>
+    <ul>
+      <li>Dịch <b>trên máy</b> bằng bộ dịch của Chrome: không gửi chữ đi đâu, tải gói một lần rồi dùng không cần mạng.</li>
+      <li>Giữ nguyên xuống dòng và dấu đầu dòng; dịch từng dòng nên câu bị ngắt dòng giữa chừng sẽ thành hai mảnh.</li>
+      <li>Không chạy trên trang <code>chrome://</code>, Chrome Web Store, PDF. Tối đa 5000 ký tự mỗi lần.</li>
+      <li>Ô soạn thảo không cho thay tự động thì bản dịch đã được chép sẵn → <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+    </ul>
+  </dialog>
+
+  <script src="lang.js"></script>
+  <script src="ai.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

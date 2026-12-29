@@ -1,0 +1,144 @@
+:root {
+  --bg: #f4f7f9; --surface: #ffffff; --fg: #15202b; --muted: #5f6b78; --line: #d8e0e7; --field: #ffffff;
+  --accent: #0ea5b7; --accent-strong: #0b8a99; --accent-fg: #ffffff; --accent-soft: rgba(14, 165, 183, .12);
+  --err: #d0342c; --ok: #1f9d55; --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .06);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1419; --surface: #161d26; --fg: #e6edf3; --muted: #8b98a5; --line: #263241; --field: #0f1419;
+    --accent: #1fb8c9; --accent-strong: #5ad3e0; --accent-fg: #06252a; --accent-soft: rgba(31, 184, 201, .16);
+    --err: #ff7b72; --ok: #4fd37b; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 16px rgba(0, 0, 0, .35);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* .panel/.field đặt display:flex sẽ đè luật ẩn mặc định nếu thiếu dòng này */
+body {
+  width: 380px; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+select, textarea, button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---- Header ---- */
+.top { display: flex; align-items: center; gap: 8px; }
+.top img { border-radius: 7px; }
+.top h1 { flex: 1; margin: 0; font-size: 16px; font-weight: 650; letter-spacing: .1px; }
+.icon {
+  width: 30px; height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--muted); font-size: 15px; line-height: 1;
+  display: inline-grid; place-items: center; transition: background .15s, color .15s, border-color .15s;
+}
+.icon:hover, .icon[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+/* ---- Chiều dịch ---- */
+.dirbar { display: flex; align-items: center; gap: 8px; }
+.chips { flex: 1; display: flex; gap: 6px; }
+.chip {
+  flex: 1; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background .15s, color .15s;
+}
+.chip:hover { color: var(--fg); }
+.chip[aria-checked="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.dirbar .icon { width: 34px; height: 34px; border-radius: 10px; }
+
+/* ---- Ô nhập / kết quả ---- */
+textarea {
+  width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--field); box-shadow: var(--shadow);
+}
+textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.out {
+  position: relative; min-height: 72px; padding: 10px 12px 32px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+#dst { white-space: pre-wrap; word-wrap: break-word; max-height: 220px; overflow: auto; }
+#copy {
+  position: absolute; right: 8px; bottom: 8px; padding: 3px 12px; font-size: 12.5px; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--fg);
+}
+#copy::before { content: "⧉ "; color: var(--muted); }
+#copy:hover { color: var(--accent); border-color: var(--accent); }
+.muted { color: var(--muted); }
+.err { color: var(--err); }
+.ok { color: var(--ok); }
+
+/* ---- Hai nút dịch ---- */
+.actions { display: flex; gap: 8px; }
+.act {
+  flex: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg);
+  font-weight: 600; transition: background .15s, border-color .15s;
+}
+.act:hover { border-color: var(--accent); color: var(--accent); }
+.act.ai { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.act.ai:hover { background: var(--accent-strong); color: var(--accent-fg); }
+.act:disabled { opacity: .6; cursor: default; }
+.via { margin-top: 6px; font-size: 11.5px; }
+.via:empty { display: none; }
+
+/* ---- Bảng cài Dịch AI / mở khoá ---- */
+.panel { padding: 10px 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; }
+.providers { display: flex; flex-wrap: wrap; gap: 6px; }
+.providers label { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; cursor: pointer; }
+.providers label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.providers input { accent-color: var(--accent); margin: 0; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.field input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 13px; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.row-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.row-end .err { flex: 1; font-size: 12px; }
+.airow { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12.5px; }
+.airow span { flex: 1; }
+.small { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--fg); font-size: 12px; }
+.small:hover { border-color: var(--accent); color: var(--accent); }
+.field .small { flex: none; white-space: nowrap; }
+
+/* ---- Gói dịch ---- 
+.pack { display: flex; align-items: center; gap: 8px; font-size: 12px; min-height: 24px; }
+.pack > div { flex: 1; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(31, 157, 85, .18); }
+.dot.err { background: var(--err); }
+.primary {
+  padding: 5px 12px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 600;
+}
+.primary:hover { background: var(--accent-strong); }
+.primary:disabled { opacity: .6; cursor: default; }
+
+/* ---- Cài đặt ---- */
+details { padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+summary { cursor: pointer; color: var(--fg); font-weight: 600; font-size: 13px; list-style: none; display: flex; }
+summary::after { content: "⌄"; margin-left: auto; color: var(--muted); }
+details[open] summary::after { content: "⌃"; }
+details[open] summary { margin-bottom: 4px; }
+details label { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+details label select {
+  flex: 0 0 180px; margin-left: auto; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field);
+}
+.check { justify-content: flex-start; }
+.check input { accent-color: var(--accent); }
+
+/* ---- Hướng dẫn ---- */
+dialog {
+  width: 340px; max-height: 92vh; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-size: 13px; line-height: 1.5;
+}
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.dlg-head { display: flex; align-items: center; margin-bottom: 4px; }
+.dlg-head h2 { flex: 1; margin: 0; font-size: 16px; }
+dialog h3 { margin: 12px 0 4px; font-size: 13px; color: var(--accent); text-transform: uppercase; letter-spacing: .4px; }
+dialog ol, dialog ul { margin: 0; padding-left: 18px; }
+dialog li { margin: 2px 0; }
+dialog p { margin: 0; }
+dialog table { border-collapse: collapse; width: 100%; }
+dialog td { padding: 3px 6px 3px 0; vertical-align: top; }
+dialog td:first-child { white-space: nowrap; }
+.pill { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-size: 12px; font-weight: 600; }
+kbd {
+  padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px;
+  background: var(--bg); font: 11px ui-monospace, monospace;
+}
+code { font: 12px ui-monospace, monospace; }

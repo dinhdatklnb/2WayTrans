@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Harness 2WayTrans</title>
+<!-- Trang thử GIAO DIỆN content script. Bộ dịch ở đây là GIẢ (thêm tiền tố [en]/[vi]),
+     chỉ để kiểm bubble, thẻ, phím tắt, thay chữ — không kiểm chất lượng dịch. -->
+<script>
+  window.chrome = {
+    storage: {
+      sync: { get: async (d) => ({ ...d }), set: async () => {} },
+      onChanged: { addListener() {} },
+    },
+  };
+
+  // Giả lập service worker Dịch AI: có "cài" rồi thì trả "[AI xx] …"; có khoá thì phải mở bằng mật khẩu đã đặt.
+  const aiState = { cfg: null, unlocked: false };
+  window.chrome.runtime = {
+    getURL: (p) => location.origin + '/' + p,
+    sendMessage(msg, cb) {
+      const reply = (() => {
+        switch (msg.type) {
+          case 'ai-status': return { ok: true, configured: !!aiState.cfg, locked: !!aiState.cfg?.pass && !aiState.unlocked, protected: !!aiState.cfg?.pass, provider: aiState.cfg?.provider || null, model: aiState.cfg?.model || null };
+          case 'ai-save': aiState.cfg = { provider: msg.provider, model: msg.model, pass: msg.pass || '' }; aiState.unlocked = true; return { ok: true };
+          case 'ai-unlock': if (msg.pass === aiState.cfg?.pass) { aiState.unlocked = true; return { ok: true }; } return { ok: false, wrongPass: true };
+          case 'ai-lock': aiState.unlocked = false; return { ok: true };
+          case 'ai-models': return msg.provider === 'openrouter' || msg.key ? { ok: true, models: [{ id: 'demo/model-a', label: 'Demo model A' }, { id: 'demo/model-b', label: 'Demo model B' }] } : { ok: false, error: 'Dán API key trước rồi mới tải được danh sách.' };
+          case 'ai-clear': aiState.cfg = null; return { ok: true };
+          case 'ai-translate':
+            if (!aiState.cfg) return { ok: false, needSetup: true };
+            if (aiState.cfg.pass && !aiState.unlocked) return { ok: false, needUnlock: true };
+            return { ok: true, text: `[AI ${msg.to}] ${msg.text}`, provider: aiState.cfg.provider, model: aiState.cfg.model };
+          case 'open-popup': window.__popupOpened = (window.__popupOpened || 0) + 1; return { ok: true };
+        }
+        return { ok: false, error: 'unknown' };
+      })();
+      setTimeout(() => cb && cb(reply), 30);
+    },
+  };
+  // Ép shadow root mở để soi được UI từ console (extension thật dùng mode 'closed').
+  const attach = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (o) { return (window.__d2cShadow = attach.call(this, { ...o, mode: 'open' })); };
+  const VI = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+  window.Translator = {
+    availability: async () => 'available',
+    // Giả lập hành vi bộ dịch thật: gộp nhiều dòng thành một đoạn.
+    create: async ({ targetLanguage }) => ({ translate: async (t) => `[${targetLanguage}] ${t.replace(/\s*\n\s*/g, ' ')}` }),
+  };
+  window.LanguageDetector = {
+    create: async () => ({ detect: async (t) => [{ detectedLanguage: VI.test(t) ? 'vi' : 'en', confidence: 0.9 }] }),
+  };
+</script>
+<script>
+  // Luôn nạp bản mới nhất (http.server không chặn cache).
+  for (const f of ['lang.js', 'content.js']) document.write(`<script src="../ext/${f}?t=${Date.now()}"><\/script>`);
+</script>
+</head>
+<body style="font:16px system-ui;max-width:640px;margin:40px auto">
+  <p id="en">The quick brown fox jumps over the lazy dog.</p>
+  <p id="vi">Hôm nay trời đẹp quá, mình đi uống cà phê nhé.</p>
+  <div id="multi"><p>Đoạn một: mình đã xem bản thiết kế.</p><p>Đoạn hai: còn vài chỗ cần sửa.</p></div>
+  <textarea id="ta" rows="5" cols="60">Cảm ơn bạn đã gửi báo cáo.
+- Mục một cần sửa
+
+Hẹn gặp lại.</textarea><br><br>
+  <input id="inp" size="60" value="Hẹn gặp lại tuần sau">
+  <div id="ce" contenteditable="true" style="border:1px solid #888;padding:8px;margin-top:16px">Mình sẽ gửi file trong chiều nay.<div>Dòng thứ hai của ô.</div></div>
+  <!-- Trình soạn thảo có "bản gốc" riêng (model) — kiểu ô chat Teams. Sửa DOM trực tiếp sẽ bị nó ghi đè. -->
+  <p style="margin-top:24px;font-size:13px;color:#666">CKEditor 5 (?slowpaste=300 → giả lập ô chat xử lý dán CHẬM 300 ms):</p>
+  <div id="ck"><p>Gửi lại báo cáo tuần này nhé.</p><p>Đoạn hai trong CKEditor.</p></div>
+  <script src="https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js"></script>
+  <script>
+    ClassicEditor.create(document.getElementById('ck'), { toolbar: [] })
+      .then((ed) => {
+        window.ck = ed;
+        // Giả lập ô chat (kiểu Teams) xử lý paste trễ: chặn sự kiện paste, 300 ms sau mới đưa cho CKEditor.
+        const slow = +new URLSearchParams(location.search).get('slowpaste');
+        if (slow) {
+          const view = ed.editing.view.document;
+          view.on('clipboardInput', (evt, data) => {
+            if (data.__late) return;
+            evt.stop();
+            data.__late = true;
+            setTimeout(() => view.fire('clipboardInput', data), slow);
+          }, { priority: 'highest' });
+        }
+      })
+      .catch((e) => console.error('ckeditor', e));
+  </script>
+</body>
+</html>
